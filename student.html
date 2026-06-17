@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CodePulse — Student</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Mono:wght@300;400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --ink: #1a1612; --ink2: #2e2923;
+      --paper: #f5f0e8; --paper2: #ede8de; --paper3: #e3ddd2;
+      --rule: rgba(26,22,18,0.1); --rule2: rgba(26,22,18,0.18);
+      --amber: #d46b1f; --amber-light: #f0a952; --amber-pale: #fdf3e3;
+      --green: #2d6a4f; --green-pale: #e8f5ee;
+      --red: #b5341c; --red-pale: #fdeae6;
+      --blue: #1a4a7a; --blue-pale: #e6eef8;
+      --muted: #7a7065;
+      --mono: 'IBM Plex Mono', monospace;
+      --serif: 'Playfair Display', serif;
+      --sans: 'Instrument Sans', sans-serif;
+    }
+    body { font-family: var(--sans); background: var(--paper); color: var(--ink); min-height: 100vh; }
+
+    /* Layout */
+    .shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 250px; flex-shrink: 0;
+      background: var(--ink); color: var(--paper);
+      display: flex; flex-direction: column;
+      position: sticky; top: 0; height: 100vh; overflow: hidden;
+    }
+    .sidebar::before {
+      content: ''; position: absolute; inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(255,255,255,0.025) 39px, rgba(255,255,255,0.025) 40px);
+      pointer-events: none;
+    }
+    .sb-brand { padding: 26px 22px 22px; border-bottom: 1px solid rgba(255,255,255,0.08); position: relative; }
+    .sb-title { font-family: var(--serif); font-size: 20px; font-weight: 900; color: var(--paper); }
+    .sb-title span { color: var(--amber-light); }
+    .sb-role { font-family: var(--mono); font-size: 10px; color: rgba(245,240,232,0.3); letter-spacing: 0.14em; text-transform: uppercase; margin-top: 3px; }
+    .sb-nav { padding: 14px 10px; flex: 1; }
+    .sb-lbl { font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(245,240,232,0.22); padding: 0 12px; margin: 10px 0 5px; }
+    .sb-item { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: 5px; cursor: pointer; font-size: 14px; font-weight: 500; color: rgba(245,240,232,0.5); background: none; border: none; width: 100%; text-align: left; transition: all 0.13s; position: relative; }
+    .sb-item:hover { background: rgba(255,255,255,0.06); color: var(--paper); }
+    .sb-item.active { background: rgba(212,107,31,0.16); color: var(--amber-light); }
+    .sb-item.active::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 3px; height: 55%; background: var(--amber-light); border-radius: 0 2px 2px 0; }
+    .sb-item svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .sb-footer { padding: 14px 22px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .sb-user { display: flex; align-items: center; gap: 9px; }
+    .sb-av { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--amber), var(--amber-light)); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 13px; color: #fff; }
+    .sb-uname { font-size: 13px; font-weight: 600; color: var(--paper); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sb-urole { font-family: var(--mono); font-size: 10px; color: rgba(245,240,232,0.3); }
+    .sb-logout { background: none; border: none; color: rgba(245,240,232,0.3); cursor: pointer; padding: 3px; transition: color 0.13s; display: flex; }
+    .sb-logout:hover { color: var(--red); }
+
+    /* Main */
+    .main { flex: 1; overflow-y: auto; }
+    .topbar { background: var(--paper); border-bottom: 2px solid var(--rule); padding: 0 40px; height: 56px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+    .breadcrumb { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .breadcrumb span { color: var(--ink); font-weight: 500; }
+    .topbar-date { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+    /* Pages */
+    .page { display: none; padding: 40px; animation: rise 0.2s ease; }
+    .page.active { display: block; }
+    @keyframes rise { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .eyebrow { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); margin-bottom: 5px; }
+    .heading { font-family: var(--serif); font-size: 34px; font-weight: 900; letter-spacing: -1px; margin-bottom: 30px; }
+
+    /* Cards */
+    .card { background: #fff; border: 1px solid var(--rule2); border-radius: 4px; padding: 26px; margin-bottom: 18px; position: relative; }
+    .card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--paper3); border-radius: 4px 0 0 4px; }
+    .card.amber::before { background: var(--amber); }
+    .card.green::before { background: var(--green); }
+    .card-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .card-value { font-family: var(--serif); font-size: 42px; font-weight: 900; letter-spacing: -2px; line-height: 1; }
+    .card-value.amber { color: var(--amber); }
+    .card-value.green { color: var(--green); }
+    .card-value.red { color: var(--red); }
+
+    /* Stats row */
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+
+    /* Progress */
+    .progress-wrap { margin-top: 10px; }
+    .progress-bar { height: 5px; background: var(--paper3); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--amber); border-radius: 3px; transition: width 0.7s ease; }
+    .progress-label { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+    /* Challenge card */
+    .challenge-wrap { background: #fff; border: 1px solid var(--rule2); border-radius: 4px; overflow: hidden; }
+    .challenge-head { padding: 20px 24px; border-bottom: 1px solid var(--rule); display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .challenge-title { font-family: var(--serif); font-size: 20px; font-weight: 700; margin-bottom: 5px; }
+    .challenge-date { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .pill { font-family: var(--mono); font-size: 10px; padding: 4px 10px; border-radius: 2px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .pill-today { background: var(--amber-pale); color: var(--amber); border: 1px solid rgba(212,107,31,0.25); }
+    .pill-easy { background: var(--green-pale); color: var(--green); border: 1px solid rgba(45,106,79,0.2); }
+    .pill-medium { background: rgba(240,169,82,0.12); color: #9a5a00; border: 1px solid rgba(212,107,31,0.2); }
+    .pill-hard { background: var(--red-pale); color: var(--red); border: 1px solid rgba(181,52,28,0.2); }
+    .challenge-foot { padding: 14px 24px; background: var(--paper2); display: flex; align-items: center; gap: 12px; }
+    .btn-primary { padding: 10px 22px; background: var(--amber); color: #fff; border: none; border-radius: 3px; font-family: var(--sans); font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 7px; transition: all 0.13s; }
+    .btn-primary:hover { background: #c05c16; transform: translateY(-1px); }
+    .btn-ghost { padding: 10px 18px; background: transparent; color: var(--muted); border: 1px solid var(--rule2); border-radius: 3px; font-family: var(--sans); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.13s; }
+    .btn-ghost:hover { color: var(--ink); border-color: var(--rule2); }
+
+    /* Table */
+    .tbl-wrap { background: #fff; border: 1px solid var(--rule2); border-radius: 4px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 12px 18px; text-align: left; border-bottom: 1px solid var(--rule); background: var(--paper2); }
+    tbody td { padding: 13px 18px; font-size: 14px; border-bottom: 1px solid rgba(26,22,18,0.05); }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--amber-pale); }
+    td a { color: var(--amber); text-decoration: none; font-family: var(--mono); font-size: 12px; }
+    td a:hover { text-decoration: underline; }
+
+    /* Profile grid */
+    .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+    .profile-row { display: flex; align-items: baseline; gap: 0; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+    .profile-row:last-child { border-bottom: none; }
+    .profile-key { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 120px; }
+    .profile-val { font-family: var(--mono); font-size: 13px; color: var(--ink); font-weight: 500; }
+    .profile-val.accent { color: var(--amber); }
+
+    .empty-state { text-align: center; padding: 48px; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+
+    /* IDE / MCQ */
+    .mcq-card { background:#fff; border:1px solid var(--rule2); border-radius:4px; padding:20px; margin-bottom:16px; }
+    .mcq-q { font-weight:600; font-size:15px; margin-bottom:14px; font-family:var(--sans); }
+    .mcq-opt { display:flex; align-items:center; gap:10px; padding:10px 14px; border:1px solid var(--rule); border-radius:3px; margin-bottom:8px; cursor:pointer; transition:all 0.15s; font-size:14px; }
+    .mcq-opt:hover { background:var(--paper2); }
+    .mcq-opt input[type="radio"] { cursor:pointer; margin:0; }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar">
+    <div class="sb-brand">
+      <div class="sb-title">Code<span>Pulse</span></div>
+      <div class="sb-role">Student Portal</div>
+    </div>
+    <nav class="sb-nav">
+      <div class="sb-lbl">Menu</div>
+      <button class="sb-item active" onclick="nav('home',this)">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        Today
+      </button>
+      <button class="sb-item" onclick="nav('scores',this)">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        My Progress
+      </button>
+      <button class="sb-item" onclick="nav('challenges',this)">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+        All Challenges
+      </button>
+    </nav>
+    <div class="sb-footer">
+      <div class="sb-user">
+        <div class="sb-av" id="sb-av">S</div>
+        <div style="flex:1;min-width:0;">
+          <div class="sb-uname" id="sb-name">Student</div>
+          <div class="sb-urole">student</div>
+        </div>
+        <button class="sb-logout" onclick="logout()" title="Logout">
+          <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="breadcrumb">CodePulse / <span id="tb-section">Today</span></div>
+      <div class="topbar-date" id="tb-date"></div>
+    </div>
+
+    <!-- Today -->
+    <div id="page-home" class="page active">
+      <div class="eyebrow">Daily Challenge</div>
+      <h1 class="heading">Today's Question</h1>
+      <div id="today-card"><div class="empty-state">Loading challenge…</div></div>
+    </div>
+
+    <!-- Progress -->
+    <div id="page-scores" class="page">
+      <div class="eyebrow">My Stats</div>
+      <h1 class="heading">Progress</h1>
+      <div class="stats-row">
+        <div class="card amber">
+          <div class="card-label">Attendance</div>
+          <div class="card-value amber" id="s-att">—</div>
+          <div class="progress-wrap">
+            <div class="progress-bar"><div class="progress-fill" id="att-fill" style="width:0"></div></div>
+            <div class="progress-label" id="att-label">—</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-label">Days Missed</div>
+          <div class="card-value red" id="s-missed">—</div>
+        </div>
+        <div class="card green">
+          <div class="card-label">Total Attempts</div>
+          <div class="card-value green" id="s-attempts">—</div>
+        </div>
+      </div>
+      <div class="card amber" id="profile-card" style="display:none;">
+        <div style="font-family:var(--serif);font-size:18px;font-weight:700;margin-bottom:18px;">Profile</div>
+        <div id="profile-rows"></div>
+      </div>
+      </div>
+    </div>
+
+    <!-- Daily IDE Page -->
+    <div id="page-ide" class="page" style="padding:20px 40px;">
+      <div class="eyebrow" id="ide-eyebrow">Daily Bundle</div>
+      <h1 class="heading" id="ide-heading" style="margin-bottom:20px;">Challenge</h1>
+      
+      <!-- MCQ Section -->
+      <div id="ide-mcq-section" style="margin-bottom:30px;"></div>
+
+      <!-- IDE Section -->
+      <div class="ide-container" style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; min-height:450px;">
+        <!-- Left: Description -->
+        <div class="ide-left" style="background:#fff; border:1px solid var(--rule2); border-radius:4px; padding:20px; overflow-y:auto; font-size:14px; line-height:1.6;">
+          <h2 style="font-family:var(--serif); font-size:20px; margin-bottom:14px;" id="ide-prob-title">Coding Problem</h2>
+          <div id="ide-prob-desc" style="white-space:pre-wrap; font-family:var(--sans);"></div>
+        </div>
+        <!-- Right: Code Editor -->
+        <div class="ide-right" style="display:flex; flex-direction:column; background:var(--ink); border-radius:4px; overflow:hidden; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.1);">
+          <div class="ide-header" style="background:var(--ink2); padding:10px 16px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.05);">
+            <select id="ide-lang" style="background:var(--ink); color:var(--paper); border:1px solid rgba(255,255,255,0.1); border-radius:3px; padding:4px 8px; font-family:var(--mono); font-size:12px; outline:none;">
+              <option value="python" selected>Python</option>
+              <option value="java">Java</option>
+              <option value="c">C</option>
+              <option value="cpp">C++</option>
+            </select>
+            <button class="btn-amber" style="padding:6px 14px; font-size:12px;" onclick="submitBundle()">Run & Submit All</button>
+          </div>
+          <textarea id="ide-editor" spellcheck="false" style="flex:1; width:100%; background:transparent; color:#e3ddd2; font-family:var(--mono); font-size:14px; padding:16px; border:none; outline:none; resize:none; line-height:1.5; tab-size:4;" onkeydown="if(event.key==='Tab'){event.preventDefault(); document.execCommand('insertText', false, '    ');}"></textarea>
+        </div>
+      </div>
+      
+      <!-- Hint + Result row -->
+      <div style="display:flex; gap:12px; margin-top:14px; align-items:flex-start;">
+        <button id="hint-btn" onclick="getHint()" style="padding:10px 18px; background:rgba(212,107,31,0.12); color:var(--amber); border:1px solid rgba(212,107,31,0.3); border-radius:3px; font-family:var(--sans); font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; transition:all 0.14s;" onmouseover="this.style.background='rgba(212,107,31,0.22)'" onmouseout="this.style.background='rgba(212,107,31,0.12)'">💡 Get a Hint</button>
+        <div id="hint-panel" style="display:none; flex:1; padding:14px 16px; background:rgba(212,107,31,0.08); border:1px solid rgba(212,107,31,0.25); border-radius:4px; font-size:13px; line-height:1.65; color:var(--ink); border-left: 3px solid var(--amber);"></div>
+      </div>
+
+      <!-- Result area -->
+      <div id="ide-result" style="margin-top:14px; padding:16px; border-radius:4px; font-family:var(--mono); font-size:13px; display:none; white-space:pre-wrap;"></div>
+      <input type="hidden" id="ide-chall-id">
+    </div>
+
+    <!-- All challenges -->
+    <div id="page-challenges" class="page">
+      <div class="eyebrow">Archive</div>
+      <h1 class="heading">All Challenges</h1>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Title</th><th>Date</th><th>Link</th></tr></thead>
+          <tbody id="chall-tbody"><tr><td colspan="4"><div class="empty-state">Loading…</div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const role = localStorage.getItem('userRole');
+  const regNo = localStorage.getItem('userIdentifier');
+  if (!role || role !== 'student') window.location.href = 'index.html';
+
+  document.getElementById('tb-date').textContent = new Date().toLocaleDateString('en-IN', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  const sections = { home: 'Today', scores: 'My Progress', challenges: 'All Challenges' };
+  function nav(name, btn) {
+    document.querySelectorAll('.sb-item').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('page-' + name).classList.add('active');
+    document.getElementById('tb-section').textContent = sections[name];
+  }
+  function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+
+  function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
+  function formatSolution(text) {
+    let html = esc(text || 'Solution explanation is unavailable.');
+    html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/```(?:\w+)?\n?([\s\S]*?)```/g, '<pre style="white-space:pre-wrap;background:#fff;border:1px solid rgba(212,107,31,0.25);padding:12px;border-radius:4px;overflow:auto;">$1</pre>');
+    html = html.replace(/\b(Correct Approach|Reference Solution|Why It Works|Explanation):?/g, '<strong style="display:block;margin-top:10px;margin-bottom:4px;">$1</strong>');
+    return html.replace(/\n/g, '<br>');
+  }
+
+  async function init() {
+    try {
+      const res = await fetch('/students');
+      const data = await res.json();
+      if (!data.length) return;
+
+      const headers = data[0].map(h => h.toLowerCase().trim());
+      const idx = k => headers.indexOf(k);
+      const ri = idx('reg no'), ni = idx('name'), ei = idx('email');
+      const ci = idx('class'), di = idx('department');
+      const tdi = idx('total days'), mi = idx('days missed'), ai = idx('total attempts');
+
+      const s = data.find((row, i) => i !== 0 && row[ri] === regNo);
+      if (!s) return;
+
+      const name = s[ni] || 'Student';
+      document.getElementById('sb-av').textContent = name[0].toUpperCase();
+      document.getElementById('sb-name').textContent = name;
+
+      const total = parseInt(s[tdi] || 0), missed = parseInt(s[mi] || 0), attempts = parseInt(s[ai] || 0);
+      const att = total > 0 ? Math.round(((total - missed) / total) * 100) : 0;
+      document.getElementById('s-att').textContent = att + '%';
+      document.getElementById('s-missed').textContent = missed;
+      document.getElementById('s-attempts').textContent = attempts;
+      document.getElementById('att-label').textContent = `${total - missed} of ${total} days present`;
+      setTimeout(() => document.getElementById('att-fill').style.width = att + '%', 100);
+
+      document.getElementById('profile-rows').innerHTML = [
+        ['name', name], ['email', s[ei]], ['class', s[ci]], ['department', s[di]], ['reg no', regNo]
+      ].map(([k, v]) => `
+        <div class="profile-row">
+          <span class="profile-key">${k}</span>
+          <span class="profile-val${k === 'reg no' ? ' accent' : ''}">${v || '—'}</span>
+        </div>`).join('');
+      document.getElementById('profile-card').style.display = 'block';
+
+      loadChallenges(s[di]);
+    } catch(e) { console.error(e); }
+  }
+
+  async function loadChallenges(dept) {
+    try {
+      const res = await fetch(`/challenges/${encodeURIComponent(dept)}`);
+      const data = await res.json();
+      if (data.length <= 1) {
+        document.getElementById('today-card').innerHTML = '<div class="empty-state">No challenges yet for your department.</div>';
+        document.getElementById('chall-tbody').innerHTML = '<tr><td colspan="4"><div class="empty-state">No challenges found.</div></td></tr>';
+        return;
+      }
+      const headers = data[0].map(h => h.toLowerCase().trim());
+      const dti = headers.indexOf('date'), di = headers.indexOf('department'), cpi = headers.indexOf('coding problem'), idi = headers.indexOf('id');
+      const rows = data.slice(1);
+
+      // Today card
+      const latest = rows[rows.length - 1];
+      document.getElementById('today-card').innerHTML = `
+        <div class="challenge-wrap">
+          <div class="challenge-head">
+            <div>
+              <div class="challenge-title">${latest[cpi]} + 2 MCQs</div>
+              <div class="challenge-date">${latest[dti]}</div>
+            </div>
+            <span class="pill pill-today">Today</span>
+          </div>
+          <div class="challenge-foot">
+            <button class="btn-primary" onclick="openDailyChallenge('${latest[idi]}')">Start Challenge →</button>
+          </div>
+        </div>`;
+
+      // Table
+      document.getElementById('chall-tbody').innerHTML = rows.map((r, i) => `
+        <tr>
+          <td style="font-family:var(--mono);font-size:11px;color:var(--muted);">${i + 1}</td>
+          <td style="font-weight:600;">${r[cpi]}</td>
+          <td style="font-family:var(--mono);font-size:11px;color:var(--muted);">${r[dti]}</td>
+          <td><button class="btn-ghost" style="padding:4px 10px; font-size:11px;" onclick="openDailyChallenge('${r[idi]}')">Open ↗</button></td>
+        </tr>`).join('');
+    } catch(e) { console.error(e); }
+  }
+
+  let currentChallengeData = null;
+
+  async function openDailyChallenge(id) {
+    try {
+      const res = await fetch(`/challenge/${encodeURIComponent(id)}?studentRegNo=${encodeURIComponent(regNo)}`);
+      const chall = await res.json();
+      if (!chall || chall.error) return alert("Challenge not found");
+      
+      currentChallengeData = chall;
+      document.getElementById('ide-chall-id').value = id;
+      document.getElementById('ide-eyebrow').textContent = `Daily Bundle — ${chall.date}`;
+      
+      // Render MCQs
+      let mcqHtml = '';
+      if (chall.mcqs) {
+        chall.mcqs.forEach((mcq, idx) => {
+          const submittedAnswer = chall.submission?.mcqAnswers?.[idx] || '';
+          mcqHtml += `<div class="mcq-card">
+            <div class="mcq-q">${idx+1}. ${esc(mcq.questionText)}</div>`;
+          mcq.options.forEach((opt, oIdx) => {
+            const isChecked = submittedAnswer === opt ? 'checked' : '';
+            const isCorrect = chall.hasSubmitted && mcq.correctAnswer === opt;
+            const isWrongPick = chall.hasSubmitted && submittedAnswer === opt && submittedAnswer !== mcq.correctAnswer;
+            const mark = isCorrect ? ' <strong style="color:var(--green);">(Correct)</strong>' : isWrongPick ? ' <strong style="color:var(--red);">(Your answer)</strong>' : '';
+            mcqHtml += `<label class="mcq-opt" style="${isCorrect ? 'border-color:var(--green);background:var(--green-pale);' : isWrongPick ? 'border-color:var(--red);background:var(--red-pale);' : ''}">
+              <input type="radio" name="mcq-${idx}" value="${esc(opt)}" ${isChecked} ${chall.hasSubmitted ? 'disabled' : ''}> ${esc(opt)}${mark}
+            </label>`;
+          });
+          if (chall.hasSubmitted) {
+            mcqHtml += `<div style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:10px;">Correct answer: <strong>${esc(mcq.correctAnswer || '-')}</strong></div>`;
+          }
+          mcqHtml += `</div>`;
+        });
+      }
+      document.getElementById('ide-mcq-section').innerHTML = mcqHtml;
+
+      // Render Coding Problem
+      if (chall.codingProblem) {
+        document.getElementById('ide-prob-title').textContent = chall.codingProblem.title;
+        document.getElementById('ide-prob-desc').textContent = chall.codingProblem.description;
+        document.getElementById('ide-editor').value = chall.submission?.code || chall.codingProblem.boilerplate || '';
+      }
+
+      document.getElementById('ide-result').style.display = 'none';
+      const submitBtn = document.querySelector('.ide-header .btn-amber');
+      const editor = document.getElementById('ide-editor');
+      const hintBtn = document.getElementById('hint-btn');
+      if (chall.hasSubmitted) {
+        submitBtn.textContent = 'Submitted';
+        submitBtn.disabled = true;
+        editor.readOnly = true;
+        hintBtn.style.display = 'none';
+        showSubmittedReview(chall);
+        loadSolutionExplanation(chall);
+      } else {
+        submitBtn.textContent = 'Run & Submit All';
+        submitBtn.disabled = false;
+        editor.readOnly = false;
+        hintBtn.style.display = 'inline-block';
+        document.getElementById('hint-panel').style.display = 'none';
+      }
+
+      // Show IDE page
+      document.querySelectorAll('.sb-item').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('page-ide').classList.add('active');
+      document.getElementById('tb-section').textContent = 'Solving Challenge';
+    } catch(e) { console.error(e); }
+  }
+
+  async function submitBundle() {
+    const id = document.getElementById('ide-chall-id').value;
+    const btn = document.querySelector('.ide-header .btn-amber');
+    btn.textContent = "Running...";
+    btn.disabled = true;
+
+    // Get MCQ answers
+    const mcqAnswers = [];
+    if (currentChallengeData && currentChallengeData.mcqs) {
+      currentChallengeData.mcqs.forEach((mcq, idx) => {
+        const checked = document.querySelector(`input[name="mcq-${idx}"]:checked`);
+        mcqAnswers.push(checked ? checked.value : "");
+      });
+    }
+
+    const code = document.getElementById('ide-editor').value;
+    const language = document.getElementById('ide-lang').value;
+
+    try {
+      const res = await fetch('/submitDailyChallenge', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studentRegNo: regNo, challengeId: id, mcqAnswers, code, language })
+      });
+      const data = await res.json();
+      
+      const resultDiv = document.getElementById('ide-result');
+      resultDiv.style.display = 'block';
+      if (data.success) {
+        let msg = `MCQ Score: ${data.mcqScore} / ${mcqAnswers.length}\n`;
+        msg += `Code Status: ${data.codeStatus}\n\n`;
+        msg += `Output:\n${data.codeOutput}`;
+        
+        resultDiv.textContent = msg;
+        resultDiv.style.background = data.codeStatus === 'Passed' ? 'var(--green-pale)' : 'var(--red-pale)';
+        resultDiv.style.color = data.codeStatus === 'Passed' ? 'var(--green)' : 'var(--red)';
+        resultDiv.style.border = `1px solid ${data.codeStatus === 'Passed' ? 'var(--green)' : 'var(--red)'}`;
+        await openDailyChallenge(id);
+      } else {
+        resultDiv.textContent = data.error || "Submission failed.";
+        resultDiv.style.background = 'var(--red-pale)';
+        resultDiv.style.color = 'var(--red)';
+        if (data.alreadySubmitted) await openDailyChallenge(id);
+      }
+    } catch(e) {
+      alert("Connection error");
+    }
+    if (currentChallengeData?.hasSubmitted) {
+      btn.textContent = "Submitted";
+      btn.disabled = true;
+    } else {
+      btn.textContent = "Run & Submit All";
+      btn.disabled = false;
+    }
+  }
+
+  function showSubmittedReview(chall) {
+    const resultDiv = document.getElementById('ide-result');
+    const sub = chall.submission || {};
+    let msg = `Submitted on: ${sub.submittedAt ? new Date(sub.submittedAt).toLocaleString('en-IN') : '-'}\n`;
+    msg += `MCQ Score: ${sub.mcqScore ?? '-'} / ${(chall.mcqs || []).length}\n`;
+    msg += `Code Status: ${sub.codeStatus || '-'}\n\n`;
+    msg += `Your Output:\n${sub.codeOutput || '-'}`;
+    resultDiv.textContent = msg;
+    resultDiv.style.display = 'block';
+    resultDiv.style.background = sub.codeStatus === 'Passed' ? 'var(--green-pale)' : 'var(--red-pale)';
+    resultDiv.style.color = sub.codeStatus === 'Passed' ? 'var(--green)' : 'var(--red)';
+    resultDiv.style.border = `1px solid ${sub.codeStatus === 'Passed' ? 'var(--green)' : 'var(--red)'}`;
+  }
+
+  async function loadSolutionExplanation(chall) {
+    const panel = document.getElementById('hint-panel');
+    panel.style.display = 'block';
+    panel.textContent = 'Loading correct approach and reference solution...';
+    try {
+      const res = await fetch('/api/solution', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          problemTitle: chall.codingProblem?.title,
+          problemDescription: chall.codingProblem?.description,
+          language: chall.submission?.language || document.getElementById('ide-lang').value
+        })
+      });
+      const data = await res.json();
+      panel.innerHTML = data.success ? formatSolution(data.solution) : esc(data.error || 'Solution explanation is unavailable.');
+    } catch(e) {
+      panel.textContent = 'Solution explanation is unavailable right now.';
+    }
+  }
+
+  async function getHint() {
+    const btn = document.getElementById('hint-btn');
+    const panel = document.getElementById('hint-panel');
+    const code = document.getElementById('ide-editor').value;
+    const title = document.getElementById('ide-prob-title').textContent;
+    const desc = document.getElementById('ide-prob-desc').textContent;
+
+    btn.textContent = '⏳ Thinking...';
+    btn.disabled = true;
+    panel.style.display = 'none';
+
+    try {
+      const res = await fetch('/api/hint', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ problemTitle: title, problemDescription: desc, currentCode: code })
+      });
+      const data = await res.json();
+      if (data.success) {
+        panel.innerHTML = `<strong style="font-family:var(--mono);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--amber);">💡 AI Hint</strong><br><br>${data.hint}`;
+        panel.style.display = 'block';
+      } else {
+        panel.innerHTML = `<span style="color:var(--red);">Could not generate hint. Please try again.</span>`;
+        panel.style.display = 'block';
+      }
+    } catch(e) {
+      panel.innerHTML = `<span style="color:var(--red);">Connection error. Please try again.</span>`;
+      panel.style.display = 'block';
+    }
+    btn.textContent = '💡 Get a Hint';
+    btn.disabled = false;
+  }
+
+  init();
+</script>
+</body>
+</html>

@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CodePulse — Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Mono:wght@300;400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --ink: #1a1612; --ink2: #2e2923;
+      --paper: #f5f0e8; --paper2: #ede8de; --paper3: #e3ddd2;
+      --rule: rgba(26,22,18,0.1); --rule2: rgba(26,22,18,0.18);
+      --amber: #d46b1f; --amber-light: #f0a952; --amber-pale: #fdf3e3;
+      --green: #2d6a4f; --green-pale: #e8f5ee;
+      --red: #b5341c; --red-pale: #fdeae6;
+      --blue: #1a4a7a; --blue-pale: #e6eef8;
+      --muted: #7a7065;
+      --mono: 'IBM Plex Mono', monospace;
+      --serif: 'Playfair Display', serif;
+      --sans: 'Instrument Sans', sans-serif;
+    }
+    body { font-family: var(--sans); background: var(--paper); color: var(--ink); min-height: 100vh; }
+    .shell { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar { width: 250px; flex-shrink: 0; background: var(--ink); color: var(--paper); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow: hidden; }
+    .sidebar::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(255,255,255,0.025) 39px, rgba(255,255,255,0.025) 40px); pointer-events: none; }
+    .sb-brand { padding: 26px 22px 22px; border-bottom: 1px solid rgba(255,255,255,0.08); position: relative; }
+    .sb-title { font-family: var(--serif); font-size: 20px; font-weight: 900; color: var(--paper); }
+    .sb-title span { color: var(--red); }
+    .sb-role { font-family: var(--mono); font-size: 10px; color: rgba(245,240,232,0.3); letter-spacing: 0.14em; text-transform: uppercase; margin-top: 3px; }
+    .sb-nav { padding: 14px 10px; flex: 1; }
+    .sb-lbl { font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(245,240,232,0.22); padding: 0 12px; margin: 10px 0 5px; }
+    .sb-item { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: 5px; cursor: pointer; font-size: 14px; font-weight: 500; color: rgba(245,240,232,0.5); background: none; border: none; width: 100%; text-align: left; transition: all 0.13s; position: relative; }
+    .sb-item:hover { background: rgba(255,255,255,0.06); color: var(--paper); }
+    .sb-item.active { background: rgba(181,52,28,0.16); color: #f5a39a; }
+    .sb-item.active::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 3px; height: 55%; background: #f5a39a; border-radius: 0 2px 2px 0; }
+    .sb-item svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .sb-footer { padding: 14px 22px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .sb-user { display: flex; align-items: center; gap: 9px; }
+    .sb-av { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--red), var(--amber)); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 13px; color: #fff; }
+    .sb-uname { font-size: 13px; font-weight: 600; color: var(--paper); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sb-urole { font-family: var(--mono); font-size: 10px; color: rgba(245,240,232,0.3); }
+    .sb-logout { background: none; border: none; color: rgba(245,240,232,0.3); cursor: pointer; padding: 3px; transition: color 0.13s; display: flex; }
+    .sb-logout:hover { color: var(--red); }
+
+    /* Main */
+    .main { flex: 1; overflow-y: auto; min-width: 0; }
+    .topbar { background: var(--paper); border-bottom: 2px solid var(--rule); padding: 0 40px; height: 56px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+    .breadcrumb { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .breadcrumb span { color: var(--ink); font-weight: 500; }
+    .topbar-date { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+    /* Pages */
+    .page { display: none; padding: 40px; animation: rise 0.2s ease; }
+    .page.active { display: block; }
+    @keyframes rise { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .eyebrow { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--red); margin-bottom: 5px; }
+    .heading { font-family: var(--sans); font-size: 32px; font-weight: 700; letter-spacing: 0; margin-bottom: 30px; }
+
+    /* Stats */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+    .stat-tile { background: #fff; border: 1px solid var(--rule2); border-radius: 4px; padding: 20px 22px; position: relative; }
+    .stat-tile::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; border-radius: 4px 0 0 4px; background: var(--paper3); }
+    .stat-tile.red::before { background: var(--red); }
+    .stat-tile.amber::before { background: var(--amber); }
+    .stat-tile.green::before { background: var(--green); }
+    .stat-tile.blue::before { background: var(--blue); }
+    .stat-lbl { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .stat-val { font-family: var(--serif); font-size: 38px; font-weight: 900; letter-spacing: -2px; line-height: 1; }
+    .stat-val.amber { color: var(--amber); }
+    .stat-val.green { color: var(--green); }
+    .stat-val.red { color: var(--red); }
+    .stat-val.blue { color: var(--blue); }
+
+    /* Split grid */
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .section-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+
+    /* Table */
+    .tbl-wrap { background: #fff; border: 1px solid var(--rule2); border-radius: 4px; overflow-x: auto; overflow-y: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    .tbl-wrap table { min-width: 720px; }
+    thead th { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 12px 18px; text-align: left; border-bottom: 1px solid var(--rule); background: var(--paper2); }
+    tbody td { padding: 13px 18px; font-size: 14px; border-bottom: 1px solid rgba(26,22,18,0.05); }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--amber-pale); }
+    td a { color: var(--amber); text-decoration: none; font-family: var(--mono); font-size: 12px; }
+    td a:hover { text-decoration: underline; }
+
+    /* Pill Selection UI */
+    .class-pill { display: inline-block; padding: 6px 12px; margin: 0 6px 6px 0; border-radius: 16px; background: var(--paper2); color: var(--muted); font-family: var(--mono); font-size: 11px; cursor: pointer; border: 1px solid transparent; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); user-select: none; }
+    .class-pill:hover { background: var(--paper3); color: var(--ink); }
+    .class-pill.active { background: var(--amber-pale); color: var(--amber); border-color: var(--amber-light); box-shadow: 0 2px 6px rgba(212, 107, 31, 0.15); transform: translateY(-1px); }
+
+    /* Search */
+    .search-bar { width: 100%; max-width: 340px; padding: 10px 13px; background: #fff; border: 1px solid var(--rule2); border-radius: 3px; font-family: var(--sans); font-size: 14px; color: var(--ink); outline: none; transition: all 0.14s; margin-bottom: 16px; }
+    .search-bar:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(212,107,31,0.08); }
+    .search-bar::placeholder { color: #b8ae9e; }
+
+    /* Forms */
+    .card { background: #fff; border: 1px solid var(--rule2); border-radius: 4px; padding: 26px; margin-bottom: 24px; position: relative; }
+    .card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--amber); border-radius: 4px 0 0 4px; }
+    .card-title { font-family: var(--serif); font-size: 18px; font-weight: 700; margin-bottom: 18px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .field input, .field select { width: 100%; padding: 10px 12px; background: var(--paper2); border: 1px solid var(--rule2); border-radius: 3px; color: var(--ink); font-family: var(--sans); font-size: 14px; outline: none; transition: all 0.14s; }
+    .field input:focus, .field select:focus { border-color: var(--amber); background: #fff; box-shadow: 0 0 0 3px rgba(212,107,31,0.08); }
+    .btn-amber { padding: 10px 22px; background: var(--amber); color: #fff; border: none; border-radius: 3px; font-family: var(--sans); font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: all 0.13s; }
+    .btn-amber:hover { background: #c05c16; transform: translateY(-1px); }
+    .search-bar { width: 100%; max-width: 340px; padding: 10px 13px; background: #fff; border: 1px solid var(--rule2); border-radius: 3px; font-family: var(--sans); font-size: 14px; color: var(--ink); outline: none; transition: all 0.14s; margin-bottom: 16px; }
+    .search-bar:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(212,107,31,0.08); }
+    .search-bar::placeholder { color: #b8ae9e; }
+
+    /* Status badge */
+    .badge { font-family: var(--mono); font-size: 10px; padding: 3px 8px; border-radius: 2px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .badge-ok { background: var(--green-pale); color: var(--green); border: 1px solid rgba(45,106,79,0.2); }
+    .badge-warn { background: var(--amber-pale); color: var(--amber); border: 1px solid rgba(212,107,31,0.2); }
+    .badge-bad { background: var(--red-pale); color: var(--red); border: 1px solid rgba(181,52,28,0.2); }
+
+    .empty-state { text-align: center; padding: 48px; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+
+    @media (max-width: 980px) {
+      .shell { display: block; }
+      .sidebar { position: relative; width: 100%; height: auto; }
+      .sidebar::before { display: none; }
+      .sb-brand { padding: 18px 20px 14px; }
+      .sb-nav { display: flex; gap: 8px; overflow-x: auto; padding: 10px; }
+      .sb-lbl, .sb-footer { display: none; }
+      .sb-item { flex: 0 0 auto; width: auto; white-space: nowrap; }
+      .sb-item.active::before { display: none; }
+      .topbar { padding: 0 20px; }
+      .page { padding: 28px 20px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .split, .form-row { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .topbar-date { display: none; }
+      .heading { font-size: 26px; margin-bottom: 22px; }
+      .stats-grid { grid-template-columns: 1fr; }
+      .card { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="sb-brand">
+      <div class="sb-title">Code<span>Pulse</span></div>
+      <div class="sb-role">Admin Console</div>
+    </div>
+    <nav class="sb-nav">
+      <div class="sb-lbl">Menu</div>
+      <button class="sb-item active" onclick="nav('overview',this)">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+        Overview
+      </button>
+      <button class="sb-item" onclick="nav('students',this)">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+        All Students
+      </button>
+      <button class="sb-item" onclick="nav('challenges',this)">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+        All Challenges
+      </button>
+      <button class="sb-item" onclick="nav('faculty',this)">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+        Faculty
+      </button>
+    </nav>
+    <div class="sb-footer">
+      <div class="sb-user">
+        <div class="sb-av" id="sb-av">A</div>
+        <div style="flex:1;min-width:0;">
+          <div class="sb-uname" id="sb-name">Admin</div>
+          <div class="sb-urole">administrator</div>
+        </div>
+        <button class="sb-logout" onclick="logout()">
+          <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="breadcrumb">CodePulse / <span id="tb-section">Overview</span></div>
+      <div class="topbar-date" id="tb-date"></div>
+    </div>
+
+    <!-- Overview -->
+    <div id="page-overview" class="page active">
+      <div class="eyebrow">Admin Console</div>
+      <h1 class="heading">System Overview</h1>
+      <div class="stats-grid">
+        <div class="stat-tile blue">
+          <div class="stat-lbl">Total Students</div>
+          <div class="stat-val blue" id="st-students">—</div>
+        </div>
+        <div class="stat-tile green">
+          <div class="stat-lbl">Challenges</div>
+          <div class="stat-val green" id="st-chall">—</div>
+        </div>
+        <div class="stat-tile amber">
+          <div class="stat-lbl">Avg Attendance</div>
+          <div class="stat-val amber" id="st-att">—</div>
+        </div>
+        <div class="stat-tile red">
+          <div class="stat-lbl">Below 75%</div>
+          <div class="stat-val red" id="st-low">—</div>
+        </div>
+      </div>
+      <div class="split">
+        <div>
+          <div class="section-label">Recent Challenges</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Title</th><th>Dept</th><th>Date</th></tr></thead>
+              <tbody id="recent-chall"><tr><td colspan="3"><div class="empty-state">Loading…</div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">Low Attendance Alerts</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Class</th><th>Att%</th></tr></thead>
+              <tbody id="alerts-tbody"><tr><td colspan="3"><div class="empty-state">Loading…</div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- All Students -->
+    <div id="page-students" class="page">
+      <div class="eyebrow">Full Roster</div>
+      <h1 class="heading">All Students</h1>
+
+      <div class="card">
+        <div class="card-title">Add New Student</div>
+        <div class="form-row">
+          <div class="field"><label>Name</label><input type="text" id="s-name" placeholder="John Doe"></div>
+          <div class="field"><label>Email</label><input type="email" id="s-email" placeholder="john@example.com"></div>
+          <div class="field"><label>Class</label><input type="text" id="s-class" placeholder="CSE-A"></div>
+          <div class="field"><label>Department</label><input type="text" id="s-dept" placeholder="CSE"></div>
+          <div class="field"><label>Register No</label><input type="text" id="s-regno" placeholder="22CS001"></div>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+          <button class="btn-amber" onclick="addStudent()">Add Student</button>
+          <div style="width: 1px; height: 30px; background: var(--rule2);"></div>
+          <input type="file" id="bulk-upload-file" accept=".xlsx,.csv" style="font-size:12px; font-family:var(--mono);">
+          <button class="btn-amber" onclick="uploadStudents()" style="background:var(--blue);">Bulk Upload</button>
+          <span id="s-msg" style="margin-left:14px; font-family:var(--mono); font-size:12px; font-weight:600;"></span>
+        </div>
+      </div>
+
+      <input type="text" class="search-bar" placeholder="Search by name, email, reg no, class…" oninput="filterStudents(this.value)">
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Email</th><th>Class</th><th>Reg No</th><th>Total Days</th><th>Missed</th><th>Attempts</th><th>Att%</th></tr>
+          </thead>
+          <tbody id="all-stu-tbody"><tr><td colspan="8"><div class="empty-state">Loading…</div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- All Challenges -->
+    <div id="page-challenges" class="page">
+      <div class="eyebrow">Challenge Archive</div>
+      <h1 class="heading">All Challenges</h1>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Title</th><th>Department</th><th>Date</th><th>ID</th></tr></thead>
+          <tbody id="all-chall-tbody"><tr><td colspan="5"><div class="empty-state">Loading…</div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Faculty -->
+    <div id="page-faculty" class="page">
+      <div class="eyebrow">Staff Management</div>
+      <h1 class="heading">Faculty Accounts</h1>
+      
+      <div class="card">
+        <div class="card-title">Add New Faculty</div>
+        <div class="form-row">
+          <div class="field"><label>Email address</label><input type="email" id="f-new-email" placeholder="faculty@college.edu"></div>
+          <div class="field"><label>Password</label><input type="password" id="f-new-pass" placeholder="••••••••"></div>
+          <div class="field">
+            <label>Assigned Classes</label>
+            <div id="f-new-classes-container" style="max-height: 100px; overflow-y: auto; border: 1px solid var(--rule2); padding: 10px; border-radius: 3px; font-size: 12px; background: #fff;">
+              <div class="empty-state" style="font-size: 11px;">Loading classes...</div>
+            </div>
+          </div>
+        </div>
+        <button class="btn-amber" onclick="addFaculty()">Create Faculty</button>
+        <span id="f-msg" style="margin-left:14px; font-family:var(--mono); font-size:12px; font-weight:600;"></span>
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Email</th><th>Role</th><th>Assigned Classes</th><th>Action</th></tr></thead>
+          <tbody id="all-fac-tbody"><tr><td colspan="4"><div class="empty-state">Loading…</div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const role = localStorage.getItem('userRole');
+  if (!role || role !== 'admin') window.location.href = 'index.html';
+
+  const adminEmail = localStorage.getItem('userIdentifier') || 'admin';
+  const adminName = adminEmail.split('@')[0] || 'Admin';
+  document.getElementById('sb-av').textContent = adminName[0].toUpperCase();
+  document.getElementById('sb-name').textContent = adminName;
+  document.getElementById('tb-date').textContent = new Date().toLocaleDateString('en-IN', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+
+  function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
+  const sections = { overview:'Overview', students:'All Students', challenges:'All Challenges', faculty:'Faculty' };
+  function nav(name, btn) {
+    document.querySelectorAll('.sb-item').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('page-' + name).classList.add('active');
+    document.getElementById('tb-section').textContent = sections[name];
+  }
+
+  let allRows = [];
+
+  function attPct(row) {
+    const total = parseInt(row[4] || 0), missed = parseInt(row[5] || 0);
+    return total > 0 ? Math.round(((total - missed) / total) * 100) : 0;
+  }
+
+  function renderStudentRows(rows) {
+    if (!rows.length) { document.getElementById('all-stu-tbody').innerHTML = '<tr><td colspan="8"><div class="empty-state">No results.</div></td></tr>'; return; }
+    document.getElementById('all-stu-tbody').innerHTML = rows.map(r => {
+      const att = attPct(r);
+      const cls = att >= 75 ? 'badge-ok' : att >= 60 ? 'badge-warn' : 'badge-bad';
+      return `<tr>
+        <td style="font-weight:600;">${r[0]||'—'}</td>
+        <td style="font-family:var(--mono);font-size:12px;color:var(--muted);">${r[1]||'—'}</td>
+        <td style="font-family:var(--mono);font-size:12px;">${r[2]||'—'}</td>
+        <td style="font-family:var(--mono);font-size:12px;">${r[3]||'—'}</td>
+        <td style="text-align:center;">${r[4]||0}</td>
+        <td style="text-align:center;color:var(--red);">${r[5]||0}</td>
+        <td style="text-align:center;color:var(--green);">${r[6]||0}</td>
+        <td><span class="badge ${cls}">${att}%</span></td>
+      </tr>`;
+    }).join('');
+  }
+
+  function filterStudents(q) {
+    const lq = q.toLowerCase();
+    renderStudentRows(allRows.filter(r => r.map(v => v || '').join(' ').toLowerCase().includes(lq)));
+  }
+
+  async function loadAll() {
+    try {
+      const [sr, cr, fr] = await Promise.all([fetch('/students'), fetch('/challenges'), fetch('/faculties')]);
+      const students  = await sr.json();
+      const challenges = await cr.json();
+      const faculties = await fr.json();
+
+      // Students
+      if (students.length > 1) {
+        allRows = students.slice(1);
+        renderStudentRows(allRows);
+        document.getElementById('st-students').textContent = allRows.length;
+
+        let sumAtt = 0, lowCount = 0;
+        allRows.forEach(r => { const a = attPct(r); sumAtt += a; if (a < 75) lowCount++; });
+        document.getElementById('st-att').textContent = Math.round(sumAtt / allRows.length) + '%';
+        document.getElementById('st-low').textContent = lowCount;
+
+        const lowStudents = allRows.filter(r => attPct(r) < 75).slice(0, 6);
+        document.getElementById('alerts-tbody').innerHTML = lowStudents.length
+          ? lowStudents.map(r => {
+              const a = attPct(r);
+              return `<tr><td style="font-weight:600;">${r[0]}</td><td style="font-family:var(--mono);font-size:12px;">${r[2]}</td><td><span class="badge badge-bad">${a}%</span></td></tr>`;
+            }).join('')
+          : '<tr><td colspan="3"><div class="empty-state">All above 75% ✓</div></td></tr>';
+      } else {
+        ['st-students','st-att','st-low'].forEach(id => document.getElementById(id).textContent = '0');
+      }
+
+      // Challenges
+      if (challenges.length > 1) {
+        document.getElementById('st-chall').textContent = challenges.length - 1;
+        const h = challenges[0].map(x => x.toLowerCase().trim());
+        const ti = h.indexOf('coding problem') !== -1 ? h.indexOf('coding problem') : h.indexOf('title');
+        const di=h.indexOf('department'), li=h.indexOf('link'), idi=h.indexOf('id'), dti=h.indexOf('date');
+        const cRows = challenges.slice(1);
+
+        document.getElementById('recent-chall').innerHTML = cRows.slice(-5).reverse().map(r =>
+          `<tr><td style="font-weight:600;">${esc(r[ti] || 'Untitled challenge')}</td><td style="font-family:var(--mono);font-size:12px;">${esc(r[di])}</td><td style="font-family:var(--mono);font-size:11px;color:var(--muted);">${esc(r[dti])}</td></tr>`
+        ).join('');
+
+        document.getElementById('all-chall-tbody').innerHTML = cRows.map((r, i) =>
+          `<tr>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--muted);">${i+1}</td>
+            <td style="font-weight:600;">${esc(r[ti] || 'Untitled challenge')}</td>
+            <td style="font-family:var(--mono);font-size:12px;">${esc(r[di])}</td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--muted);">${esc(r[dti])}</td>
+            <td>${li >= 0 && r[li] ? `<a href="${esc(r[li])}" target="_blank">Open</a>` : `<span style="font-family:var(--mono);font-size:11px;color:var(--muted);">${esc(r[idi] || '-')}</span>`}</td>
+          </tr>`
+        ).join('');
+      } else {
+        document.getElementById('st-chall').textContent = '0';
+        document.getElementById('recent-chall').innerHTML = '<tr><td colspan="3"><div class="empty-state">No challenges.</div></td></tr>';
+        document.getElementById('all-chall-tbody').innerHTML = '<tr><td colspan="5"><div class="empty-state">No challenges.</div></td></tr>';
+      }
+
+      // Faculties
+      if (faculties && faculties.length > 1) {
+        const fRows = faculties.slice(1);
+        document.getElementById('all-fac-tbody').innerHTML = fRows.map(r => 
+          `<tr>
+            <td style="font-weight:600;">${r[0]}</td>
+            <td style="font-family:var(--mono);font-size:12px;">${r[1]}</td>
+            <td style="font-family:var(--mono);font-size:12px;">${r[2] || '—'}</td>
+            <td><button class="btn-amber" style="padding:4px 8px; font-size:10px;" onclick="promptEditClasses('${r[0]}', '${r[2]||''}')">Edit Classes</button></td>
+          </tr>`
+        ).join('');
+      } else {
+        document.getElementById('all-fac-tbody').innerHTML = '<tr><td colspan="4"><div class="empty-state">No faculty accounts found.</div></td></tr>';
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  async function addFaculty() {
+    const email = document.getElementById('f-new-email').value.trim();
+    const password = document.getElementById('f-new-pass').value.trim();
+    const activePills = document.querySelectorAll('.new-fac-pill.active');
+    const assignedClasses = Array.from(activePills).map(p => p.getAttribute('data-val')).join(',');
+    const msg = document.getElementById('f-msg');
+
+    if (!email || !password) {
+      msg.style.color = 'var(--red)'; msg.textContent = 'Please fill all fields.'; return;
+    }
+
+    try {
+      const res = await fetch('/addFaculty', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ email, password, assignedClasses }) });
+      const data = await res.json();
+      if (data.success) {
+        msg.style.color = 'var(--green)'; msg.textContent = 'Faculty added successfully!';
+        document.getElementById('f-new-email').value = '';
+        document.getElementById('f-new-pass').value = '';
+        document.querySelectorAll('.new-fac-pill.active').forEach(p => p.classList.remove('active'));
+        loadAll(); // Refresh the table
+      } else {
+        msg.style.color = 'var(--red)'; msg.textContent = data.error || 'Failed to add faculty.';
+      }
+    } catch(e) {
+      msg.style.color = 'var(--red)'; msg.textContent = 'Connection error.';
+    }
+    setTimeout(() => msg.textContent = '', 4000);
+  }
+
+  let allAvailableClasses = [];
+  
+  async function loadAdminClasses() {
+    try {
+      const res = await fetch('/classes');
+      allAvailableClasses = await res.json();
+      const container = document.getElementById('f-new-classes-container');
+      if (allAvailableClasses.length === 0) {
+        container.innerHTML = '<div class="empty-state" style="font-size: 11px;">No classes found. Add students first.</div>';
+      } else {
+        container.innerHTML = allAvailableClasses.map(c => 
+          `<div class="class-pill new-fac-pill" onclick="this.classList.toggle('active')" data-val="${c}">${c}</div>`
+        ).join('');
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  function promptEditClasses(email, currentClassesStr) {
+    document.getElementById('edit-modal-email').value = email;
+    const currentClasses = currentClassesStr ? currentClassesStr.split(',').map(c => c.trim()) : [];
+    const container = document.getElementById('edit-classes-container');
+    if (allAvailableClasses.length === 0) {
+      container.innerHTML = '<div class="empty-state" style="font-size: 11px;">No classes found.</div>';
+    } else {
+      container.innerHTML = allAvailableClasses.map(c => {
+        const activeClass = currentClasses.includes(c) ? 'active' : '';
+        return `<div class="class-pill edit-fac-pill ${activeClass}" onclick="this.classList.toggle('active')" data-val="${c}">${c}</div>`;
+      }).join('');
+    }
+    document.getElementById('edit-classes-modal').style.display = 'flex';
+  }
+
+  function closeEditModal() {
+    document.getElementById('edit-classes-modal').style.display = 'none';
+  }
+
+  async function saveEditedClasses() {
+    const email = document.getElementById('edit-modal-email').value;
+    const activePills = document.querySelectorAll('.edit-fac-pill.active');
+    const assignedClasses = Array.from(activePills).map(p => p.getAttribute('data-val')).join(',');
+    
+    try {
+      const res = await fetch('/updateFacultyClasses', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ email, assignedClasses })
+      });
+      const data = await res.json();
+      if (data.success) {
+        closeEditModal();
+        loadAll();
+      } else {
+        alert('Error: ' + data.error);
+      }
+    } catch(e) {
+      alert('Connection error.');
+    }
+  }
+
+  async function uploadStudents() {
+    const fileInput = document.getElementById('bulk-upload-file');
+    const msg = document.getElementById('s-msg');
+    if (!fileInput.files.length) {
+      msg.style.color = 'var(--red)'; msg.textContent = 'Select an Excel file first.'; return;
+    }
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+    
+    msg.style.color = 'var(--text)'; msg.textContent = 'Uploading...';
+    try {
+      const res = await fetch('/uploadStudents', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (data.success) {
+        msg.style.color = 'var(--green)'; msg.textContent = data.message;
+        fileInput.value = '';
+        loadAll();
+      } else {
+        msg.style.color = 'var(--red)'; msg.textContent = data.error || 'Upload failed.';
+      }
+    } catch(e) {
+      msg.style.color = 'var(--red)'; msg.textContent = 'Connection error.';
+    }
+    setTimeout(() => msg.textContent = '', 5000);
+  }
+
+  async function addStudent() {
+    const payload = {
+      name: document.getElementById('s-name').value.trim(),
+      email: document.getElementById('s-email').value.trim(),
+      className: document.getElementById('s-class').value.trim(),
+      department: document.getElementById('s-dept').value.trim(),
+      regNo: document.getElementById('s-regno').value.trim()
+    };
+    const msg = document.getElementById('s-msg');
+
+    if (!payload.name || !payload.email || !payload.className || !payload.department || !payload.regNo) {
+      msg.style.color = 'var(--red)'; msg.textContent = 'Please fill all fields.'; return;
+    }
+
+    try {
+      const res = await fetch('/addStudent', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+      const data = await res.json();
+      if (data.success) {
+        msg.style.color = 'var(--green)'; msg.textContent = 'Student added successfully!';
+        ['name','email','class','dept','regno'].forEach(id => document.getElementById('s-'+id).value = '');
+        loadAll(); // Refresh the table
+      } else {
+        msg.style.color = 'var(--red)'; msg.textContent = data.error || 'Failed to add student.';
+      }
+    } catch(e) {
+      msg.style.color = 'var(--red)'; msg.textContent = 'Connection error.';
+    }
+    setTimeout(() => msg.textContent = '', 4000);
+  }
+
+  loadAll();
+  loadAdminClasses();
+</script>
+
+<div id="edit-classes-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); align-items:center; justify-content:center; z-index:9999;">
+  <div class="card" style="width: 320px; box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
+    <div class="card-title">Edit Classes</div>
+    <div id="edit-classes-container" style="max-height: 180px; overflow-y: auto; border: 1px solid var(--rule2); padding: 10px; margin-bottom: 15px; border-radius: 3px; font-size: 12px; background: #fafafa;">
+    </div>
+    <input type="hidden" id="edit-modal-email">
+    <div style="display:flex; gap:10px;">
+      <button class="btn-amber" onclick="saveEditedClasses()">Save</button>
+      <button class="btn-amber" style="background:var(--rule2); color:var(--text); border:1px solid #ddd;" onclick="closeEditModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

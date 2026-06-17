@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CodePulse — Login</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Mono:wght@300;400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --ink: #1a1612; --ink2: #2e2923;
+      --paper: #f5f0e8; --paper2: #ede8de; --paper3: #e3ddd2;
+      --rule: rgba(26,22,18,0.1); --rule2: rgba(26,22,18,0.18);
+      --amber: #d46b1f; --amber-light: #f0a952; --amber-pale: #fdf3e3;
+      --green: #2d6a4f; --red: #b5341c;
+      --muted: #7a7065;
+      --mono: 'IBM Plex Mono', monospace;
+      --serif: 'Playfair Display', serif;
+      --sans: 'Instrument Sans', sans-serif;
+    }
+    body {
+      font-family: var(--sans);
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+ 
+    /* ── Left Hero ── */
+    .hero {
+      background: var(--ink);
+      color: var(--paper);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 52px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 59px,
+        rgba(255,255,255,0.025) 59px, rgba(255,255,255,0.025) 60px
+      );
+    }
+    .hero::after {
+      content: '';
+      position: absolute; bottom: 0; right: 0;
+      width: 320px; height: 320px;
+      background: radial-gradient(ellipse at center, rgba(212,107,31,0.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-brand { position: relative; z-index: 1; }
+    .brand-mark {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--serif); font-size: 24px; font-weight: 900;
+    }
+    .brand-mark::before {
+      content: '>';
+      font-family: var(--mono); font-size: 18px;
+      color: var(--amber-light);
+    }
+    .hero-content { position: relative; z-index: 1; }
+    .hero-kicker {
+      font-family: var(--mono); font-size: 11px;
+      letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--amber-light); margin-bottom: 18px;
+    }
+    .hero-headline {
+      font-family: var(--serif); font-size: clamp(40px, 5vw, 62px);
+      font-weight: 900; line-height: 1.05; letter-spacing: -1.5px;
+      margin-bottom: 22px;
+    }
+    .hero-headline em { font-style: normal; color: var(--amber-light); }
+    .hero-body {
+      font-family: var(--mono); font-size: 13px;
+      color: rgba(245,240,232,0.45); line-height: 1.75; max-width: 360px;
+    }
+    .hero-footer { position: relative; z-index: 1; }
+    .hero-stats { display: flex; gap: 36px; }
+    .stat-num {
+      font-family: var(--serif); font-size: 32px; font-weight: 900;
+      color: var(--amber-light);
+    }
+    .stat-lbl {
+      font-family: var(--mono); font-size: 10px;
+      color: rgba(245,240,232,0.35); letter-spacing: 0.1em;
+      text-transform: uppercase; margin-top: 2px;
+    }
+ 
+    /* Floating code snippet */
+    .code-float {
+      position: absolute; right: 40px; top: 50%;
+      transform: translateY(-50%);
+      background: #2e2923;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px;
+      padding: 18px 20px;
+      width: 210px;
+      font-family: var(--mono); font-size: 11px;
+      line-height: 1.8; color: rgba(245,240,232,0.4);
+      animation: float 5s ease-in-out infinite;
+      z-index: 2;
+    }
+    .cf-kw { color: #c678dd; }
+    .cf-fn { color: var(--amber-light); }
+    .cf-num { color: #d19a66; }
+    .cf-cmt { color: rgba(255,255,255,0.18); }
+    @keyframes float {
+      0%,100% { transform: translateY(-50%); }
+      50% { transform: translateY(calc(-50% - 10px)); }
+    }
+ 
+    /* ── Right login ── */
+    .login-side {
+      display: flex; align-items: center; justify-content: center;
+      padding: 52px 48px;
+      background: var(--paper);
+    }
+    .login-box { width: 100%; max-width: 380px; }
+    .login-title {
+      font-family: var(--serif); font-size: 30px; font-weight: 900;
+      letter-spacing: -0.8px; margin-bottom: 4px;
+    }
+    .login-sub {
+      font-family: var(--mono); font-size: 12px;
+      color: var(--muted); margin-bottom: 32px;
+    }
+ 
+    /* Tabs */
+    .tabs { display: flex; border-bottom: 2px solid var(--rule); margin-bottom: 28px; }
+    .tab-btn {
+      flex: 1; padding: 10px 16px; border: none; background: transparent;
+      font-family: var(--sans); font-size: 14px; font-weight: 600;
+      color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent;
+      margin-bottom: -2px; transition: all 0.15s;
+    }
+    .tab-btn.active { color: var(--amber); border-bottom-color: var(--amber); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+ 
+    /* Fields */
+    .field { margin-bottom: 18px; }
+    .field label {
+      display: block; font-family: var(--mono); font-size: 10px;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 7px;
+    }
+    .field input {
+      width: 100%; padding: 11px 13px;
+      background: var(--paper2); border: 1px solid var(--rule2);
+      border-radius: 3px; color: var(--ink);
+      font-family: var(--sans); font-size: 14px;
+      outline: none; transition: all 0.15s;
+    }
+    .field input:focus { border-color: var(--amber); background: #fff; box-shadow: 0 0 0 3px rgba(212,107,31,0.1); }
+    .field input::placeholder { color: #b8ae9e; }
+ 
+    /* Button */
+    .btn-login {
+      width: 100%; padding: 12px; border: none;
+      background: var(--amber); color: #fff;
+      font-family: var(--sans); font-size: 15px; font-weight: 600;
+      border-radius: 3px; cursor: pointer; display: flex;
+      align-items: center; justify-content: center; gap: 8px;
+      transition: all 0.15s;
+    }
+    .btn-login:hover { background: #c05c16; transform: translateY(-1px); box-shadow: 0 4px 14px rgba(212,107,31,0.3); }
+    .btn-login:active { transform: none; }
+    .btn-login.loading { opacity: 0.65; pointer-events: none; }
+    .spinner { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; display: none; }
+    .btn-login.loading .spinner { display: block; }
+    .btn-login.loading .btn-txt { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+ 
+    .err-msg {
+      font-family: var(--mono); font-size: 12px;
+      color: var(--red); margin-top: 10px; min-height: 18px;
+    }
+ 
+    @media (max-width: 800px) {
+      body { grid-template-columns: 1fr; }
+      .hero { display: none; }
+      .login-side { padding: 32px 24px; }
+    }
+  </style>
+</head>
+<body>
+ 
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-brand"><span class="brand-mark">CodePulse</span></div>
+  <div class="hero-content">
+    <div class="hero-kicker">AI-Powered Platform</div>
+    <h1 class="hero-headline">Code.<br>Track.<br><em>Grow.</em></h1>
+    <p class="hero-body">Daily coding challenges sourced from LeetCode & GeeksforGeeks — tracked, graded, attended.</p>
+  </div>
+  <div class="hero-footer">
+    <div class="hero-stats">
+      <div><div class="stat-num">∞</div><div class="stat-lbl">Questions</div></div>
+      <div><div class="stat-num">100%</div><div class="stat-lbl">Tracked</div></div>
+    </div>
+  </div>
+  <div class="code-float">
+    <span class="cf-cmt">// today's challenge</span><br>
+    <span class="cf-kw">function</span> <span class="cf-fn">twoSum</span>(nums, t) {<br>
+    &nbsp;&nbsp;<span class="cf-kw">const</span> map = <span class="cf-kw">new</span> <span class="cf-fn">Map</span>();<br>
+    &nbsp;&nbsp;<span class="cf-kw">for</span> (<span class="cf-kw">let</span> i = <span class="cf-num">0</span>; ...) {<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;<span class="cf-kw">if</span> (map.<span class="cf-fn">has</span>(t-nums[i]))<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="cf-kw">return</span> [...];<br>
+    &nbsp;&nbsp;}<br>
+    }
+  </div>
+</div>
+ 
+<!-- Login -->
+<div class="login-side">
+  <div class="login-box">
+    <h2 class="login-title">Welcome back</h2>
+    <p class="login-sub">// sign in to your account</p>
+ 
+    <div class="field">
+      <label>Email address</label>
+      <input type="email" id="l-email" placeholder="you@college.edu">
+    </div>
+    <div class="field">
+      <label>Password / Register Number</label>
+      <input type="password" id="l-pass" placeholder="••••••••">
+    </div>
+    <button class="btn-login" onclick="loginUnified(this)">
+      <div class="spinner"></div>
+      <span class="btn-txt">Sign In →</span>
+    </button>
+    <div class="err-msg" id="l-err"></div>
+  </div>
+</div>
+ 
+<script>
+  function setLoading(btn, on) { btn.classList.toggle('loading', on); }
+  function showErr(id, msg) { document.getElementById(id).textContent = msg; }
+
+  async function loginUnified(btn) {
+    const email = document.getElementById('l-email').value.trim();
+    const password = document.getElementById('l-pass').value.trim();
+    showErr('l-err', '');
+    if (!email || !password) return showErr('l-err', 'Please fill in all fields.');
+    setLoading(btn, true);
+    try {
+      const res = await fetch('/login', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ identifier: email, password }) });
+      const data = await res.json();
+      if (data.success) {
+        localStorage.setItem('userIdentifier', data.identifier);
+        localStorage.setItem('userRole', data.role);
+        if (data.role === 'admin') window.location.href = 'admin.html';
+        else if (data.role === 'faculty') window.location.href = 'faculty.html';
+        else window.location.href = 'student.html';
+      } else { showErr('l-err', data.message || 'Invalid credentials.'); }
+    } catch { showErr('l-err', 'Connection error. Try again.'); }
+    setLoading(btn, false);
+  }
+</script>
+</body>
+</html>
